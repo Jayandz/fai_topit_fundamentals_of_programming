@@ -1,5 +1,5 @@
 def consume(iterable) -> list:
-    """Собирает элементы через iter() и next()."""
+    # собираю элементы по одному через next(), пока итератор не закончится
     iterator = iter(iterable)
     items = []
     while True:
@@ -11,7 +11,7 @@ def consume(iterable) -> list:
 
 
 def my_enumerate(iterable, start=0):
-    """Выдает пары (номер, элемент), начиная с start."""
+    # start — номер первого элемента
     number = start
     for item in iterable:
         yield number, item
@@ -19,15 +19,18 @@ def my_enumerate(iterable, start=0):
 
 
 def my_zip(first, second):
-    """Выдает пары до исчерпания первого из двух источников."""
     first_iterator = iter(first)
     second_iterator = iter(second)
     while True:
         try:
+            # беру по одному элементу из каждого источника
             left = next(first_iterator)
             right = next(second_iterator)
         except StopIteration:
+            # если один источник закончился, следующей пары уже нет
             return
+        # запятая собирает кортеж (left, right)
+        # yield отдаёт пару и ставит цикл на паузу до следующего next()
         yield left, right
 
 
@@ -48,6 +51,7 @@ if __name__ == "__main__":
         print("Четвертый вызов next():", type(error).__name__)
 
     partial = iter(values)
+    # забираю первое число, в consume останутся 20 и 30
     assert next(partial) == 10
     for label, source, expected in (
         ("Список", values, [10, 20, 30]),

@@ -7,89 +7,90 @@ from task_4 import Course, Student, Submission
 
 
 class CourseEvent(ABC):
-    """Задает общий интерфейс события курса и хранит время его создания."""
+    "Задает общий интерфейс события курса и хранит время его создания"
 
     def __init__(self) -> None:
-        """Запоминает текущее время в UTC."""
+        "Запоминает текущее время в UTC"
         self._created_at = datetime.now(timezone.utc)
 
     @property
     def created_at(self) -> datetime:
-        """Возвращает время создания события."""
+        "Возвращает время создания события"
         return self._created_at
 
     @property
     @abstractmethod
     def student_id(self) -> str:
-        """Возвращает идентификатор студента, к которому относится событие."""
+        "Возвращает идентификатор студента, к которому относится событие"
 
     @abstractmethod
     def describe(self) -> str:
-        """Возвращает короткое текстовое описание события."""
+        "Возвращает короткое текстовое описание события"
 
 
 class SubmissionEvent(CourseEvent):
-    """Содержит готовую попытку сдачи и передает ее данные журналу."""
+    "Содержит готовую попытку сдачи и передает ее данные журналу"
 
     def __init__(self, submission: Submission) -> None:
-        """Создает событие для переданной попытки."""
+        "Создает событие для переданной попытки"
+        # super() вызывает конструктор CourseEvent, который сохраняет время создания
         super().__init__()
         self.submission = submission
 
     @property
     def student_id(self) -> str:
-        """Берет идентификатор студента из попытки."""
+        "Берет идентификатор студента из попытки"
         return self.submission.student_id
 
     def describe(self) -> str:
-        """Показывает работу, номер попытки и балл."""
+        "Показывает работу, номер попытки и балл"
         item = self.submission
         return f"{item.student_id} сдал {item.laboratory_id}, попытка {item.attempt}, балл {item.score:g}"
 
 
 class AttendanceEvent(CourseEvent):
-    """Хранит запись о посещении одного занятия."""
+    "Хранит запись о посещении одного занятия"
 
     def __init__(self, student_id: str, lesson: str) -> None:
-        """Сохраняет идентификатор студента и название занятия."""
+        "Сохраняет идентификатор студента и название занятия"
         super().__init__()
         self._student_id = student_id
         self.lesson = lesson
 
     @property
     def student_id(self) -> str:
-        """Возвращает идентификатор участника занятия."""
+        "Возвращает идентификатор участника занятия"
         return self._student_id
 
     def describe(self) -> str:
-        """Показывает посещенное занятие."""
+        "Показывает посещенное занятие"
         return f"{self.student_id} посетил занятие «{self.lesson}»"
 
 
 class CommentEvent(CourseEvent):
-    """Хранит текст обратной связи для студента."""
+    "Хранит текст обратной связи для студента"
 
     def __init__(self, student_id: str, message: str) -> None:
-        """Сохраняет идентификатор получателя обратной связи и текст."""
+        "Сохраняет идентификатор получателя обратной связи и текст"
         super().__init__()
         self._student_id = student_id
         self.message = message
 
     @property
     def student_id(self) -> str:
-        """Возвращает идентификатор получателя обратной связи."""
+        "Возвращает идентификатор получателя обратной связи"
         return self._student_id
 
     def describe(self) -> str:
-        """Показывает текст обратной связи."""
+        "Показывает текст обратной связи"
         return f"Отзыв для {self.student_id} — {self.message}"
 
 
 class DeadlineEvent(CourseEvent):
-    """Хранит срок сдачи конкретной работы для студента."""
+    "Хранит срок сдачи конкретной работы для студента"
 
     def __init__(self, student_id: str, laboratory_id: str, due_at: datetime) -> None:
-        """Сохраняет студента, работу и дату ее сдачи."""
+        "Сохраняет студента, работу и дату ее сдачи"
         super().__init__()
         self._student_id = student_id
         self.laboratory_id = laboratory_id
@@ -97,67 +98,68 @@ class DeadlineEvent(CourseEvent):
 
     @property
     def student_id(self) -> str:
-        """Возвращает идентификатор студента, которому назначен срок."""
+        "Возвращает идентификатор студента, которому назначен срок"
         return self._student_id
 
     def describe(self) -> str:
-        """Показывает срок сдачи в формате год-месяц-день и время."""
+        "Показывает срок сдачи в формате год-месяц-день и время"
         return f"Срок сдачи {self.laboratory_id} для {self.student_id} — {self.due_at.isoformat(timespec='minutes')}"
 
 
 class CourseJournal:
-    """Хранит события в порядке регистрации и выдает выборки по запросу."""
+    "Хранит события в порядке регистрации и выдает выборки по запросу"
 
     def __init__(self) -> None:
-        """Создает пустой журнал событий."""
+        "Создает пустой журнал событий"
         self._events: list[CourseEvent] = []
 
     def add_event(self, event: CourseEvent) -> None:
-        """Добавляет событие в конец журнала."""
+        "Добавляет событие в конец журнала"
         self._events.append(event)
 
     def __len__(self) -> int:
-        """Возвращает количество зарегистрированных событий."""
+        "Возвращает количество зарегистрированных событий"
         return len(self._events)
 
     def __iter__(self) -> Iterator[CourseEvent]:
-        """Возвращает итератор событий в порядке добавления."""
+        "Возвращает итератор событий в порядке добавления"
         return iter(self._events)
 
     @overload
     def __getitem__(self, index: int) -> CourseEvent:
-        """Возвращает одно событие по индексу."""
+        "Возвращает одно событие по индексу"
 
     @overload
     def __getitem__(self, index: slice) -> list[CourseEvent]:
-        """Возвращает новый список выбранных событий."""
+        "Возвращает новый список выбранных событий"
 
     def __getitem__(self, index: int | slice) -> CourseEvent | list[CourseEvent]:
-        """Передает списку индекс или срез, срез создает новый список."""
+        "Передает списку индекс или срез, срез создает новый список"
+        # journal[0] вернёт одно событие, а journal[3:6] — отдельный список выбранных событий
         return self._events[index]
 
     def __str__(self) -> str:
-        """Показывает размер журнала понятным пользователю текстом."""
+        "Показывает размер журнала понятным пользователю текстом"
         return f"Журнал курса, событий: {len(self)}"
 
     def __repr__(self) -> str:
-        """Показывает размер журнала и типы событий для отладки."""
+        "Показывает размер журнала и типы событий для отладки"
         return f"CourseJournal(total={len(self)}, by_type={self.summary()['by_type']!r})"
 
     def events_for_student(self, student_id: str) -> Iterator[CourseEvent]:
-        """Лениво выдает события указанного студента."""
+        "Лениво выдает события указанного студента"
         for event in self:
             if event.student_id == student_id:
                 yield event
 
     def events_by_type(self, event_type: type[CourseEvent]) -> Iterator[CourseEvent]:
-        """Лениво выдает события указанного типа и его подклассов."""
+        "Лениво выдает события указанного типа и его подклассов"
         for event in self:
             if isinstance(event, event_type):
                 yield event
 
     def summary(self) -> dict[str, int | dict[str, int]]:
-        """Возвращает новый словарь с числами событий по студентам и типам."""
+        "Возвращает новый словарь с числами событий по студентам и типам"
         by_student: dict[str, int] = {}
         by_type: dict[str, int] = {}
         for event in self:
@@ -169,7 +171,8 @@ class CourseJournal:
 
 
 def render_timeline(events: Iterable[CourseEvent]) -> str:
-    """Формирует временную шкалу, вызывая describe() у каждого события."""
+    "Формирует временную шкалу, вызывая describe() у каждого события"
+    # у всех вызываю describe(), а текст зависит от того, какое событие сейчас в event
     return "\n".join(
         f"{event.created_at.isoformat(timespec='seconds')}  {event.describe()}"
         for event in events
@@ -177,29 +180,31 @@ def render_timeline(events: Iterable[CourseEvent]) -> str:
 
 
 class ScoreView:
-    """Предоставляет повторяемый ленивый обход баллов из журнала."""
+    "Предоставляет повторяемый ленивый обход баллов из журнала"
 
     def __init__(self, journal: CourseJournal) -> None:
-        """Запоминает журнал, из которого будут читаться попытки."""
+        "Запоминает журнал, из которого будут читаться попытки"
         self._journal = journal
 
     def __iter__(self) -> Iterator[float]:
-        """Создает генератор баллов событий сдачи."""
+        "Создает генератор баллов событий сдачи"
+        # при каждом новом обходе снова иду по журналу и отдаю только баллы за сдачи
         for event in self._journal:
             if isinstance(event, SubmissionEvent):
                 yield event.submission.score
 
 
 class FilteredJournalView:
-    """Предоставляет повторяемый ленивый обход по заданному условию."""
+    "Предоставляет повторяемый ленивый обход по заданному условию"
 
     def __init__(self, journal: CourseJournal, predicate: Callable[[CourseEvent], bool]) -> None:
-        """Сохраняет журнал и функцию отбора событий."""
+        "Сохраняет журнал и функцию отбора событий"
         self._journal = journal
         self._predicate = predicate
 
     def __iter__(self) -> Iterator[CourseEvent]:
-        """Создает генератор событий, для которых предикат возвращает True."""
+        "Создает генератор событий, для которых предикат возвращает True"
+        # переданная функция решает, нужно ли показать конкретное событие
         for event in self._journal:
             if self._predicate(event):
                 yield event

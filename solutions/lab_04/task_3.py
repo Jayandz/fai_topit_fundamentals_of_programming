@@ -8,24 +8,26 @@ T = TypeVar("T")
 
 
 def read_measurements(lines: Iterable[str]) -> Iterator[float]:
-    """Преобразует непустые строки в вещественные числа."""
+    "Преобразует непустые строки в вещественные числа"
     for line in lines:
+        # убираю пробелы по краям, чтобы строка из одних пробелов тоже пропускалась
         line = line.strip()
         if line:
             yield float(line)
 
 
 def filter_range(values: Iterable[float], minimum: float, maximum: float) -> Iterator[float]:
-    """Пропускает значения из закрытого диапазона [minimum, maximum]."""
+    "Пропускает значения из закрытого диапазона [minimum, maximum]"
     for value in values:
         if minimum <= value <= maximum:
             yield value
 
 
 def moving_average(values: Iterable[float], window_size: int) -> Iterator[float]:
-    """Выдает скользящее среднее по каждому полному окну."""
+    "Выдает скользящее среднее по каждому полному окну"
     if window_size <= 0:
         raise ValueError("Размер окна должен быть положительным")
+    # когда окно заполнено, при добавлении нового числа deque сам убирает самое старое
     window: deque[float] = deque(maxlen=window_size)
     for value in values:
         window.append(value)
@@ -34,7 +36,7 @@ def moving_average(values: Iterable[float], window_size: int) -> Iterator[float]
 
 
 def take(n: int, iterable: Iterable[T]) -> Iterator[T]:
-    """Выдает не более n первых элементов и не читает следующий."""
+    "Выдает не более n первых элементов и не читает следующий"
     if n < 0:
         raise ValueError("Количество элементов должно быть неотрицательным")
     iterator = iter(iterable)
@@ -47,7 +49,7 @@ def take(n: int, iterable: Iterable[T]) -> Iterator[T]:
 
 
 def drop(n: int, iterable: Iterable[T]) -> Iterator[T]:
-    """Пропускает до n первых элементов и выдает оставшиеся."""
+    "Пропускает до n первых элементов и выдает оставшиеся"
     if n < 0:
         raise ValueError("Количество элементов должно быть неотрицательным")
     iterator = iter(iterable)
@@ -56,11 +58,12 @@ def drop(n: int, iterable: Iterable[T]) -> Iterator[T]:
             next(iterator)
         except StopIteration:
             return
+    # первые n элементов пропустил, теперь выдаю всё, что осталось в том же итераторе
     yield from iterator
 
 
 def batch(iterable: Iterable[T], size: int) -> Iterator[list[T]]:
-    """Выдает пакеты по size элементов и сохраняет последний неполный пакет."""
+    "Выдает пакеты по size элементов и сохраняет последний неполный пакет"
     if size <= 0:
         raise ValueError("Размер пакета должен быть положительным")
     packet = []
@@ -68,12 +71,14 @@ def batch(iterable: Iterable[T], size: int) -> Iterator[list[T]]:
         packet.append(item)
         if len(packet) == size:
             yield packet
+            # для следующего пакета беру новый список, чтобы предыдущий остался как есть
             packet = []
     if packet:
         yield packet
 
 
 def _measurements(lines: Iterable[str]) -> Iterator[float]:
+    # сначала превращаю строки в числа, потом фильтрую их и считаю среднее по двум последним
     return moving_average(filter_range(read_measurements(lines), 10.0, 13.0), 2)
 
 
@@ -108,6 +113,7 @@ if __name__ == "__main__":
 
     pipeline = _measurements(raw_lines)
     first_two = next(pipeline), next(pipeline)
+    # два средних уже выданы, list соберёт только остаток
     rest = list(pipeline)
     exhausted = list(pipeline)
     restarted = list(_measurements(raw_lines))

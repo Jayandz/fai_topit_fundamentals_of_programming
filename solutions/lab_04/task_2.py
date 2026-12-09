@@ -2,10 +2,10 @@ from collections.abc import Iterator
 
 
 class StepRange:
-    """Итерируемый диапазон целых чисел с невключенной границей stop."""
+    "Итерируемый диапазон целых чисел с невключенной границей stop"
 
     def __init__(self, start: int, stop: int, step: int) -> None:
-        """Сохраняет границы и проверяет шаг."""
+        "Сохраняет границы и проверяет шаг"
         if step == 0:
             raise ValueError("Шаг должен быть ненулевым")
         self._start = start
@@ -13,37 +13,40 @@ class StepRange:
         self._step = step
 
     def __iter__(self) -> Iterator[int]:
-        """Создает независимый итератор с начальной позиции."""
+        "Создает независимый итератор с начальной позиции"
+        # каждый обход начинает с start и двигает свою позицию
         return StepRangeIterator(self._start, self._stop, self._step)
 
     def __len__(self) -> int:
-        """Вычисляет количество элементов по границам и шагу."""
+        "Вычисляет количество элементов по границам и шагу"
         distance = self._stop - self._start
         if self._step < 0:
             distance = -distance
         step_size = abs(self._step)
+        # если есть остаток, округляю вверх, чтобы посчитать последний элемент до stop
         return max(0, (distance + step_size - 1) // step_size)
 
     def __contains__(self, value: object) -> bool:
-        """Проверяет границы и попадание на один из целых шагов."""
+        "Проверяет границы и попадание на один из целых шагов"
         if not isinstance(value, int):
             return False
         if self._step > 0:
             in_bounds = self._start <= value < self._stop
         else:
             in_bounds = self._stop < value <= self._start
+        # если разность делится на шаг без остатка, до числа можно добраться от start
         return in_bounds and (value - self._start) % self._step == 0
 
     def __repr__(self) -> str:
-        """Показывает параметры, из которых создан диапазон."""
+        "Показывает параметры, из которых создан диапазон"
         return f"StepRange({self._start}, {self._stop}, {self._step})"
 
 
 class StepRangeIterator:
-    """Хранит позицию одного прохода по StepRange."""
+    "Хранит позицию одного прохода по StepRange"
 
     def __init__(self, start: int, stop: int, step: int) -> None:
-        """Устанавливает начальную позицию, границу и шаг."""
+        "Устанавливает начальную позицию, границу и шаг"
         if step == 0:
             raise ValueError("Шаг должен быть ненулевым")
         self._current = start
@@ -51,17 +54,19 @@ class StepRangeIterator:
         self._step = step
 
     def __iter__(self) -> "StepRangeIterator":
-        """Возвращает этот же итератор с текущей позицией."""
+        "Возвращает этот же итератор с текущей позицией"
         return self
 
     def __next__(self) -> int:
-        """Возвращает текущее число и сдвигает позицию на шаг."""
+        "Возвращает текущее число и сдвигает позицию на шаг"
+        # stop в диапазон не входит, а знак шага определяет направление проверки
         if self._step > 0:
             finished = self._current >= self._stop
         else:
             finished = self._current <= self._stop
         if finished:
             raise StopIteration
+        # запоминаю число для ответа и двигаю позицию для следующего вызова
         value = self._current
         self._current += self._step
         return value
